@@ -198,22 +198,28 @@ describe('編集画面を開いて保存しただけで値が消えない', () =
     expect(body.allowedFediverseServers).toEqual(FULL.allowedServers.map((s) => s.server))
   })
 
-  it('オプション・アンケートが中身ごと残る', () => {
+  /*
+    **ID も送り返す。** サーバーは ID で既存の行と突き合わせる。落とすと
+    名前でしか当てられず、名前を直しただけで回答が消える。
+  */
+  it('オプション・アンケートが中身ごと（ID も）残る', () => {
     expect(reopenAndSave(FULL).optionGroups).toEqual([
       {
+        id: 'g1',
         title: '食事',
         responseType: 'single',
         options: [
-          { name: '肉', maxParticipants: 10 },
-          { name: '魚', maxParticipants: null },
+          { id: 'o1', name: '肉', maxParticipants: 10 },
+          { id: 'o2', name: '魚', maxParticipants: null },
         ],
       },
       {
+        id: 'g2',
         title: '2次会',
         responseType: 'multiple',
-        options: [{ name: '参加する', maxParticipants: null }],
+        options: [{ id: 'o3', name: '参加する', maxParticipants: null }],
       },
-      { title: 'どこで知りましたか', responseType: 'text', options: [] },
+      { id: 'g3', title: 'どこで知りましたか', responseType: 'text', options: [] },
     ])
   })
 

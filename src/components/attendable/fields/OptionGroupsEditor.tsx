@@ -10,9 +10,11 @@ import { VALIDATION_LIMITS } from '@/schemas/limits'
 import type { OptionResponseType } from '@/schemas/event'
 
 export type OptionGroupDraft = {
+  /** 保存済みの見出しの ID。編集で送り返す（新しく足したものには無い） */
+  id?: string
   title: string
   responseType: OptionResponseType
-  options: { name: string; maxParticipants?: number | null }[]
+  options: { id?: string; name: string; maxParticipants?: number | null }[]
 }
 
 /** 空の選択肢1つ分 */

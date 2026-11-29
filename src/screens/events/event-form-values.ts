@@ -98,10 +98,19 @@ export function toEventFormValues(event: EventDetailDto): EventFormValues {
     allowMaybe: event.allowMaybe,
     allowParticipationRequest: event.allowParticipationRequest,
     organizationId: event.organization?.id ?? '',
+    /*
+      **ID を持たせたまま送り返す。** サーバーはこれで既存の行と突き合わせる。
+      落とすと名前でしか当てられず、名前を直しただけで回答が消える。
+    */
     optionGroups: event.optionGroups.map((g) => ({
+      id: g.id,
       title: g.title,
       responseType: g.responseType,
-      options: g.options.map((o) => ({ name: o.name, maxParticipants: o.maxParticipants })),
+      options: g.options.map((o) => ({
+        id: o.id,
+        name: o.name,
+        maxParticipants: o.maxParticipants,
+      })),
     })),
   }
 }

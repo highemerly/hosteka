@@ -181,7 +181,15 @@ export const hashtagsSchema = z
   .array(z.string().trim().min(1))
   .max(HASHTAG_MAX, `ハッシュタグは最大${HASHTAG_MAX}個まで設定できます`)
 
+/**
+ * 保存済みの選択肢・見出しの ID。**編集で送り返す。** 新しく足したものには無い。
+ * サーバーはこれで既存の行と突き合わせる（`server/events/option-group-sync.ts`）。
+ * 作成では使わない。
+ */
+const existingRowId = z.string().min(1).optional()
+
 export const eventOptionSchema = z.object({
+  id: existingRowId,
   name: z
     .string()
     .trim()
@@ -215,6 +223,7 @@ export type OptionResponseType = z.infer<typeof optionResponseType>
 
 export const eventOptionGroupSchema = z
   .object({
+    id: existingRowId,
     title: z
       .string()
       .trim()

@@ -26,12 +26,7 @@ import {
 } from '@/server/notifications/notify'
 import { autoCancelMaybeForEvent } from '@/server/services/auto-cancel-maybe'
 import { EVENT_DETAIL_INCLUDE, eventViewer } from '@/server/queries/event-detail'
-import type { EventOptionGroup, EventOption } from '@/generated/prisma/client'
-
-// オプショングループ（オプション付き）の型
-type EventOptionGroupWithOptions = EventOptionGroup & {
-  options: EventOption[]
-}
+import { planOptionGroupSync } from '@/server/events/option-group-sync'
 
 export const GET = defineRoute({
   auth: 'optional',
@@ -354,135 +349,63 @@ export const PUT = defineRoute({
         },
       })
 
-      // 既存のグループとオプションを取得
+      /*
+        既存のオプションと突き合わせる。**並び位置では当てない**（ID → 名前の順）。
+        位置で当てると、途中の選択肢を消したときに回答が隣の選択肢へ付け替わる。
+        理由と規則は `server/events/option-group-sync.ts`。
+      */
       const existingGroups = await tx.eventOptionGroup.findMany({
         where: { eventId: id },
-        include: {
-          options: {
-            orderBy: { displayOrder: 'asc' }
-          }
-        },
-        orderBy: { displayOrder: 'asc' }
+        select: { id: true, title: true, options: { select: { id: true, name: true } } },
       })
+      const incomingGroups = optionGroups ?? []
+      const plan = planOptionGroupSync(existingGroups, incomingGroups)
 
-      // displayOrderをキーとした既存データのマップを作成
-      const existingGroupMap = new Map<number, EventOptionGroupWithOptions>()
-      const existingOptionMaps = new Map<string, Map<number, EventOption>>()
-
-      for (const group of existingGroups) {
-        existingGroupMap.set(group.displayOrder, group)
-        const optionMap = new Map<number, EventOption>()
-        for (const option of group.options) {
-          optionMap.set(option.displayOrder, option)
-        }
-        existingOptionMaps.set(group.id, optionMap)
+      // 先に消す。残す行の更新と作成は、消したあとの姿に対して行う
+      if (plan.deleteGroupIds.length > 0) {
+        await tx.eventOptionGroup.deleteMany({ where: { id: { in: plan.deleteGroupIds } } })
+      }
+      if (plan.deleteOptionIds.length > 0) {
+        await tx.eventOption.deleteMany({ where: { id: { in: plan.deleteOptionIds } } })
       }
 
-      // オプショングループを更新/作成/削除
-      if (optionGroups && optionGroups.length > 0) {
-        const processedGroupOrders = new Set<number>()
-        
-        // 並び順は配列の順そのもの。**画面は displayOrder を送らない**ので、
-        // 既存グループとの突き合わせも順番で行う
-        for (const [groupOrder, group] of optionGroups.entries()) {
-          processedGroupOrders.add(groupOrder)
-          const existingGroup = existingGroupMap.get(groupOrder)
-          
-          let groupId: string
-          if (existingGroup) {
-            // 既存グループを更新
-            await tx.eventOptionGroup.update({
-              where: { id: existingGroup.id },
-              data: {
-                title: group.title,
-                responseType: group.responseType,
-                displayOrder: groupOrder,
-              },
-            })
-            groupId = existingGroup.id
+      // 並び順は配列の順そのもの。**画面は displayOrder を送らない**
+      for (const [groupOrder, group] of incomingGroups.entries()) {
+        const groupPlan = plan.groups[groupOrder]
+        const groupData = {
+          title: group.title,
+          responseType: group.responseType,
+          displayOrder: groupOrder,
+        }
+        const groupId = groupPlan.existingId
+          ? (
+              await tx.eventOptionGroup.update({
+                where: { id: groupPlan.existingId },
+                data: groupData,
+                select: { id: true },
+              })
+            ).id
+          : (
+              await tx.eventOptionGroup.create({
+                data: { eventId: id, ...groupData },
+                select: { id: true },
+              })
+            ).id
+
+        for (const [displayOrder, option] of group.options.entries()) {
+          const existingOptionId = groupPlan.options[displayOrder].existingId
+          const optionData = {
+            name: option.name,
+            maxParticipants: option.maxParticipants || null,
+            displayOrder,
+          }
+          if (existingOptionId) {
+            await tx.eventOption.update({ where: { id: existingOptionId }, data: optionData })
           } else {
-            // 新規グループを作成
-            const createdGroup = await tx.eventOptionGroup.create({
-              data: {
-                eventId: id,
-                title: group.title,
-                responseType: group.responseType,
-                displayOrder: groupOrder,
-              },
-            })
-            groupId = createdGroup.id
-          }
-
-          // オプションを更新/作成/削除
-          if (group.options && group.options.length > 0) {
-            const processedOptionOrders = new Set<number>()
-            const existingOptionMap = (existingGroup?.id && existingOptionMaps.get(existingGroup.id)) || new Map()
-            
-            for (const [index, option] of group.options.entries()) {
-              const displayOrder = index
-              processedOptionOrders.add(displayOrder)
-              const existingOption = existingOptionMap.get(displayOrder)
-              
-              if (existingOption) {
-                // 既存オプションを更新
-                await tx.eventOption.update({
-                  where: { id: existingOption.id },
-                  data: {
-                    name: option.name,
-                    maxParticipants: option.maxParticipants || null,
-                    displayOrder: displayOrder,
-                  },
-                })
-              } else {
-                // 新規オプションを作成
-                await tx.eventOption.create({
-                  data: {
-                    eventId: id,
-                    groupId: groupId,
-                    name: option.name,
-                    maxParticipants: option.maxParticipants || null,
-                    displayOrder: displayOrder,
-                  },
-                })
-              }
-            }
-            
-            // 削除されたオプションを除去
-            if (existingGroup) {
-              for (const [displayOrder, existingOption] of existingOptionMap.entries()) {
-                if (!processedOptionOrders.has(displayOrder)) {
-                  await tx.eventOption.delete({
-                    where: { id: existingOption.id },
-                  })
-                }
-              }
-            }
-          } else if (existingGroup) {
-            // グループからすべてのオプションを削除
-            await tx.eventOption.deleteMany({
-              where: { groupId: existingGroup.id },
-            })
+            await tx.eventOption.create({ data: { eventId: id, groupId, ...optionData } })
           }
         }
-        
-        // 削除されたグループを除去
-        for (const [displayOrder, existingGroup] of existingGroupMap.entries()) {
-          if (!processedGroupOrders.has(displayOrder)) {
-            await tx.eventOptionGroup.delete({
-              where: { id: existingGroup.id },
-            })
-          }
-        }
-      } else {
-        // オプショングループがすべて削除された場合
-        await tx.eventOption.deleteMany({
-          where: { eventId: id },
-        })
-        await tx.eventOptionGroup.deleteMany({
-          where: { eventId: id },
-        })
       }
-
     })
 
     /*
