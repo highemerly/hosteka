@@ -2530,6 +2530,10 @@
                     "items": {
                       "type": "object",
                       "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
                         "title": {
                           "type": "string",
                           "minLength": 1,
@@ -2548,6 +2552,10 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              },
                               "name": {
                                 "type": "string",
                                 "minLength": 1,
@@ -3225,6 +3233,10 @@
                     "items": {
                       "type": "object",
                       "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
                         "title": {
                           "type": "string",
                           "minLength": 1,
@@ -3243,6 +3255,10 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              },
                               "name": {
                                 "type": "string",
                                 "minLength": 1,
@@ -6270,6 +6286,10 @@
                         "items": {
                           "type": "object",
                           "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
                             "title": {
                               "type": "string",
                               "minLength": 1,
@@ -6288,6 +6308,10 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
                                   "name": {
                                     "type": "string",
                                     "minLength": 1,
