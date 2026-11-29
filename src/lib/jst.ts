@@ -163,6 +163,17 @@ export function toJstTimeInput(value: Date | string | number): string {
 }
 
 /**
+ * その瞬間が属する JST の日の **0:00 JST**（本物の瞬間）。
+ *
+ * 「今日以降のイベント」を日付列で絞るときの境界に使う。日付列には
+ * 旧形式（JST 0時）と新形式（UTC 0時 = JST 9時）が混ざっているが、
+ * どちらもその日の 0:00 JST 以上・翌日の 0:00 JST 未満に収まる。
+ */
+export function jstStartOfDay(value: Date | string | number): Date {
+  return new Date(`${toJstDateInput(value)}T00:00:00+09:00`)
+}
+
+/**
  * JST の壁掛け時計の読みを、その場のタイムゾーンの `Date` として作り直す。
  *
  * **戻り値は瞬間としては正しくない。** `getFullYear()` `getHours()` などの
