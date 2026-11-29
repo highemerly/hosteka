@@ -245,4 +245,16 @@ describe('PUT /api/v1/pre-events/[id] のグループ', () => {
 
     expect(updateData().organizationId).toBe('org_mine')
   })
+
+  /*
+    編集画面は「グループ名義」を外すと空文字を送る（`toPreEventPayload`）。
+    以前は画面が項目ごと省いていて、名義がグループのまま残った。
+  */
+  it('作成者は、空文字でグループから外せる', async () => {
+    prismaMock.preEvent.findUnique.mockResolvedValue(preEventRow({ organizationId: 'org_mine' }))
+
+    await put('')
+
+    expect(updateData().organizationId).toBeNull()
+  })
 })
