@@ -121,8 +121,16 @@ describe('タイムゾーンの書き忘れ', () => {
       if (ALLOWED.includes(file)) continue
       const text = stripComments(readFileSync(file, 'utf8'))
 
-      for (const match of text.matchAll(/new Date\(\s*[^)]*\.toLocale(String|DateString)\s*\(/g)) {
-        violations.push(`${file}:${lineOf(text, match.index)}`)
+      /*
+        **引数は括弧の対応で取り出す。** 以前は `[^)]*` で探していて、
+        `new Date(new Date().toLocaleString(...))` の内側の `()` で止まり、
+        退会の判定（9時間先の now）を見逃していた。
+      */
+      for (const match of text.matchAll(/new Date\s*\(/g)) {
+        const args = argsAt(text, match.index + match[0].length - 1)
+        if (/\.toLocale(String|DateString)\s*\(/.test(args)) {
+          violations.push(`${file}:${lineOf(text, match.index)}`)
+        }
       }
     }
 

@@ -1,3 +1,4 @@
+import { jstStartOfDay } from '@/lib/jst'
 import { prisma } from '@/lib/prisma'
 
 export interface Blocker {
@@ -28,15 +29,29 @@ export interface AccountDeletionValidation {
  * - 開催日前の主催イベントがある場合はブロック
  * - 開催日前のアクティブ参加イベントがある場合はブロック
  */
-export async function validateAccountDeletion(userId: string): Promise<AccountDeletionValidation> {
-  // JSTでの現在時刻
-  const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Tokyo" }))
+export async function validateAccountDeletion(
+  userId: string,
+  now: Date = new Date()
+): Promise<AccountDeletionValidation> {
+  /*
+    **開催日が今日（JST）以降のイベントで止める。当日も止める。**
+
+    以前は `new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Tokyo' }))`
+    を `startDate > now` で比べていた。本番（UTC）ではこの now が9時間先になるうえ、
+    `startDate` は日付だけの列（新形式は UTC 0時 = JST 9時）なので、
+    **当日のイベントは 0 時を過ぎると判定から外れた。** 19:00 開催のイベントの
+    主催者がその日の昼に退会でき、cascade でイベントと参加者の記録が消えた。
+
+    時刻列（`startTime`）は文字列で SQL では組めないので、日付で絞る。
+    開催中・当日のイベントが退会で消えるほうがずっと困るので、当日は止める側に倒す。
+  */
+  const today = jstStartOfDay(now)
 
   // ブロッカー1: 開催日前の主催イベント
   const hostedBlockingEvents = await prisma.event.findMany({
     where: {
       creatorId: userId,
-      startDate: { gt: now },
+      startDate: { gte: today },
       isDisabled: false
     },
     select: {
@@ -53,7 +68,7 @@ export async function validateAccountDeletion(userId: string): Promise<AccountDe
       status: { in: ['attending', 'maybe', 'participation_request'] },
       event: {
         creatorId: { not: userId },
-        startDate: { gt: now },
+        startDate: { gte: today },
         isDisabled: false
       }
     },
@@ -95,12 +110,12 @@ export async function validateAccountDeletion(userId: string): Promise<AccountDe
     organizationsCount,
     organizationMembershipsCount
   ] = await Promise.all([
-    // 開催日後の主催イベント（削除される）
+    // 開催日後の主催イベント（削除される）。上のブロッカー1のちょうど裏返し
     prisma.event.count({
       where: {
         creatorId: userId,
         OR: [
-          { startDate: { lte: now } },
+          { startDate: { lt: today } },
           { isDisabled: true }
         ]
       }
