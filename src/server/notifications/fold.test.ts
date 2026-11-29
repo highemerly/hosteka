@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { foldKeyFor } from '@/server/notifications/fold'
+import { foldKeyFor, mergeFoldedPayload } from '@/server/notifications/fold'
 import { KIND_FOLD } from '@/server/notifications/kinds'
 import { NOTIFICATION_KINDS } from '@/schemas/notification'
 
@@ -51,4 +51,29 @@ describe('畳む鍵', () => {
       )
     })
   })
+})
+
+describe('mergeFoldedPayload', () => {
+  it('changed は前の値を先に、新しい項目を後ろに足す（重ねない）', () => {
+    const previous = JSON.stringify({ title: '旧', changed: ['日時', '場所'] })
+    expect(mergeFoldedPayload(previous, { title: '新', changed: ['場所', '会費'] })).toEqual({
+      title: '新',
+      changed: ['日時', '場所', '会費'],
+    })
+  })
+
+  it('changed を持たない通知は新しい値で上書きする', () => {
+    const previous = JSON.stringify({ title: '旧', changed: ['日時'] })
+    expect(mergeFoldedPayload(previous, { title: '新' })).toEqual({ title: '新' })
+  })
+
+  it.each([[null], ['{壊れた'], [JSON.stringify({ title: '旧' })], [JSON.stringify({ changed: 'x' })]])(
+    '前の値が読めない・changed が無いとき（%s）は新しい値だけ',
+    (previous) => {
+      expect(mergeFoldedPayload(previous, { title: '新', changed: ['場所'] })).toEqual({
+        title: '新',
+        changed: ['場所'],
+      })
+    }
+  )
 })
