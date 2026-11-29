@@ -108,7 +108,12 @@ export function toPreEventPayload(values: PreEventFormOutput): PreEventPayload {
     allowAutoRegistration: values.allowAutoRegistration,
     isPublic: values.isPublic,
     isHighlighted: values.isHighlighted,
-    organizationId: values.organizationId || undefined,
+    /*
+      **未選択も空文字で送る（省かない）。** PUT は項目が無ければ「変えない」と読むので、
+      省くと編集で「グループ名義」を外しても名義が残った。空文字はサーバーが
+      作成でも更新でも「グループなし」として扱う（イベントのフォームと同じ）。
+    */
+    organizationId: values.organizationId ?? '',
   }
 }
 

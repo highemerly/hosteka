@@ -114,8 +114,17 @@ describe('toPreEventPayload', () => {
     expect(payload.relatedUrl).toBe('https://example.com')
   })
 
-  it('グループ未選択は送らない', () => {
-    expect(toPreEventPayload({ ...base, organizationId: '' }).organizationId).toBeUndefined()
+  /*
+    以前は未選択を送らなかった。PUT は項目が無いと「変えない」と読むので、
+    編集で「グループ名義」を外して保存しても名義がグループのまま残った。
+  */
+  it('グループ未選択は空文字で送る（PUT が「グループなし」に戻せるように）', () => {
+    expect(toPreEventPayload({ ...base, organizationId: '' }).organizationId).toBe('')
+    expect(toPreEventPayload({ ...base, organizationId: undefined }).organizationId).toBe('')
+  })
+
+  it('選んだグループはそのまま送る', () => {
+    expect(toPreEventPayload({ ...base, organizationId: 'org_1' }).organizationId).toBe('org_1')
   })
 })
 
