@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { optionalString, paginationQuery, requiredString } from './common'
+import { optionalString, optionalTimeOfDay, paginationQuery, requiredString } from './common'
 
 /**
  * 運営から全員へのお知らせ。
@@ -38,11 +38,7 @@ const dateInput = z
   }, '日付は2000年〜2999年の範囲で入力してください')
 
 /** `HH:MM`。未入力は 00:00 として扱う */
-const timeInput = z
-  .string()
-  .regex(/^\d{2}:\d{2}$/, '時刻の形式が正しくありません')
-  .optional()
-  .or(z.literal('').transform(() => undefined))
+const timeInput = optionalTimeOfDay()
 
 export const announcementBody = z
   .object({

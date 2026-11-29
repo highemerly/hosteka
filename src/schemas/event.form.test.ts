@@ -51,6 +51,23 @@ describe('eventFormSchema', () => {
     expect(result.data?.fee).toBeUndefined()
   })
 
+  /*
+    形だけ見ていた頃は `25:00` が保存でき、読み出しで Invalid Date になって
+    公開一覧が全員 500 になった。
+  */
+  it.each([
+    ['startTime', '25:00'],
+    ['startTime', '23:60'],
+    ['endTime', '24:00'],
+    ['registrationDeadlineTime', '99:99'],
+  ] as const)('%s に範囲外の %s は通さない', (field, time) => {
+    expect(firstError({ [field]: time })?.message).toBe('時刻の形式が正しくありません')
+  })
+
+  it.each([['00:00'], ['09:05'], ['23:59']])('%s は通る', (time) => {
+    expect(parse({ startTime: time }).success).toBe(true)
+  })
+
   it('関連URLはスキーム付きだけ受ける', () => {
     expect(parse({ relatedUrl: 'https://example.social/e/1' }).success).toBe(true)
     expect(firstError({ relatedUrl: 'example.social' })?.message).toContain('https://')

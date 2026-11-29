@@ -14,6 +14,8 @@
  * 画面に出る締切と、実際に締め切られる時刻が別々の式から出ていたことになる。
  */
 
+import { TIME_OF_DAY_PATTERN } from '@/schemas/common'
+
 /**
  * その瞬間が JST で何月何日かを `YYYY-MM-DD` で返す。
  *
@@ -34,9 +36,12 @@ export function jstDay(date: Date): string {
  * 入りうる。そのまま日時に組むと `Invalid Date` になり、
  * `toISOString()` が RangeError を投げて**API が 500 になる。**
  * 時刻が読めないことは、詳細ページ全体が開けない理由にはならない。
+ *
+ * **範囲も見る。** 形だけだと `25:00` が通り、同じく Invalid Date になる
+ * （入力の検証が形しか見ていなかった頃に保存された行がありうる）。
  */
 function safeTime(time: string | null): string | null {
-  return time && /^\d{2}:\d{2}$/.test(time) ? time : null
+  return time && TIME_OF_DAY_PATTERN.test(time) ? time : null
 }
 
 /**

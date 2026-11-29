@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { VALIDATION_LIMITS } from './limits'
 import { allowedFediverseServersSchema } from './allowed-servers'
+import { optionalTimeOfDay } from './common'
 import { eventFormSchema, hashtagsSchema } from './event'
 
 /**
@@ -97,11 +98,7 @@ const preEventDate = z
     return year >= 2000 && year <= 2999
   }, '日付は2000年〜2999年の範囲で入力してください')
 
-const preEventTime = z
-  .string()
-  .regex(/^\d{2}:\d{2}$/, '時刻の形式が正しくありません')
-  .optional()
-  .or(z.literal('').transform(() => undefined))
+const preEventTime = optionalTimeOfDay()
 
 export const preEventDateOptionSchema = z
   .object({
