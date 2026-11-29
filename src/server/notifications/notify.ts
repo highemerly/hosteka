@@ -4,10 +4,11 @@ import { after } from 'next/server'
 
 import { prisma } from '@/lib/prisma'
 import type { NotificationPayload } from '@/lib/notification-text'
+import type { Prisma } from '@/generated/prisma/client'
 import type { ParticipantStatus } from '@/lib/status-transition'
 import type { NotificationKind, NotificationTargetType } from '@/schemas/notification'
 
-import { foldKeyFor } from './fold'
+import { foldKeyFor, mergeFoldedPayload } from './fold'
 import { KIND_FOLD } from './kinds'
 import {
   listEventOrganizerIds,
@@ -94,31 +95,82 @@ export async function deliver(input: DeliverInput): Promise<DeliverResult> {
 
   let folded = 0
   for (const chunk of chunked(rows, OR_CHUNK)) {
-    const { count } = await prisma.notification.updateMany({
-      where: {
-        kind: input.kind,
-        targetType: input.targetType,
-        targetId: input.targetId,
-        // 上で今まさに作った行を除く（あちらの occurredAt はちょうど now）
-        occurredAt: { lt: now },
-        OR: chunk.map((row) => ({ userId: row.userId, foldKey: row.foldKey })),
-      },
-      data: {
-        occurredAt: now,
-        // **読んだ値に足さない。** 同時に2つ来ると片方が消える
-        repeatCount: { increment: 1 },
-        /*
-          畳んだ側の値で上書きする。イベント編集の通知で古い写しを残すと、
-          「編集されました」と言いながら変更前のタイトルを出すことになる。
-        */
-        actorId: input.actorId,
-        payload,
-      },
-    })
+    const where = {
+      kind: input.kind,
+      targetType: input.targetType,
+      targetId: input.targetId,
+      // 上で今まさに作った行を除く（あちらの occurredAt はちょうど now）
+      occurredAt: { lt: now },
+      OR: chunk.map((row) => ({ userId: row.userId, foldKey: row.foldKey })),
+    }
+    const data = {
+      occurredAt: now,
+      // **読んだ値に足さない。** 同時に2つ来ると片方が消える
+      repeatCount: { increment: 1 },
+      actorId: input.actorId,
+    }
+
+    if (Array.isArray(input.payload.changed)) {
+      folded += await foldMergingChanged(where, data, input.payload)
+      continue
+    }
+
+    /*
+      畳んだ側の値で上書きする。古い写しを残すと、新しい出来事なのに
+      古いタイトルを出すことになる。
+    */
+    const { count } = await prisma.notification.updateMany({ where, data: { ...data, payload } })
     folded += count
   }
 
   return { created, folded }
+}
+
+/** `foldMergingChanged` が読み直す回数の上限。同時の編集が続いても止まるように */
+const MERGE_ATTEMPTS = 3
+
+/**
+ * `changed` を持つ通知（編集）を畳む。**`changed` は前の値と和を取る**（`mergeFoldedPayload`）。
+ *
+ * 和を取るには前の値を読むしかない。読んでから書くまでの間に別の編集が畳まれると、
+ * その変更を上書きで消してしまうので、**読んだときと payload が同じ行だけを書き換え**、
+ * 外れた行は読み直してやり直す。payload が同じ行は1本の updateMany でまとめて書く
+ * （同じ編集を受け取った人どうしは、たいてい同じ payload を持っている）。
+ */
+async function foldMergingChanged(
+  where: Prisma.NotificationWhereInput,
+  data: { occurredAt: Date; repeatCount: { increment: number }; actorId: string | null },
+  next: NotificationPayload
+): Promise<number> {
+  let folded = 0
+  let targets = await prisma.notification.findMany({ where, select: { id: true, payload: true } })
+
+  for (let attempt = 0; attempt < MERGE_ATTEMPTS && targets.length > 0; attempt++) {
+    const byPayload = new Map<string | null, string[]>()
+    for (const t of targets) byPayload.set(t.payload, [...(byPayload.get(t.payload) ?? []), t.id])
+
+    const missed: string[] = []
+    for (const [previous, ids] of byPayload) {
+      const { count } = await prisma.notification.updateMany({
+        where: { id: { in: ids }, payload: previous },
+        data: { ...data, payload: JSON.stringify(mergeFoldedPayload(previous, next)) },
+      })
+      folded += count
+      if (count < ids.length) missed.push(...ids)
+    }
+    if (missed.length === 0) break
+
+    /*
+      外れた組を読み直す。**書けた行は除く** — 書いた行の occurredAt はちょうど now
+      なので、それで見分ける（含めると2回畳んで回数が2つ増える）。
+    */
+    targets = await prisma.notification.findMany({
+      where: { id: { in: missed }, occurredAt: { not: data.occurredAt } },
+      select: { id: true, payload: true },
+    })
+  }
+
+  return folded
 }
 
 /**

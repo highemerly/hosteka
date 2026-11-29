@@ -1,5 +1,7 @@
 import 'server-only'
 
+import type { NotificationPayload } from '@/lib/notification-text'
+
 import type { FoldStrategy } from './kinds'
 
 /**
@@ -35,4 +37,31 @@ export function foldKeyFor(
     case 'target+actor':
       return `${seenAt.toISOString()}:${actorId ?? ''}`
   }
+}
+
+/**
+ * 畳むときに書く payload。**基本は新しい値で上書きし、`changed` だけは前の値と和を取る。**
+ *
+ * 上書きするのは、題名などの写しを新しくするため（「編集されました」と言いながら
+ * 変更前のタイトルを出さない）。ただ `changed` まで上書きすると、日時を変えて
+ * 続けて場所を変えたとき、まだ読んでいない人には「場所が変わりました」だけが残り、
+ * **日時が変わったことが伝わらなかった。**
+ *
+ * 並びは前の値が先、新しく増えたものを後ろに足す。前の値が読めなければ新しい値だけ。
+ */
+export function mergeFoldedPayload(
+  previous: string | null,
+  next: NotificationPayload
+): NotificationPayload {
+  if (!Array.isArray(next.changed)) return next
+
+  let before: unknown = null
+  try {
+    before = previous ? (JSON.parse(previous) as NotificationPayload).changed : null
+  } catch {
+    // 壊れた写しは捨てる。通知が届かなくなる理由にはしない
+  }
+  const kept = Array.isArray(before) ? before.filter((v) => typeof v === 'string' && v) : []
+
+  return { ...next, changed: [...new Set([...kept, ...next.changed])] }
 }

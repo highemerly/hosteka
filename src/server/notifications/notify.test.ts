@@ -165,16 +165,16 @@ describe('畳み', () => {
     expect(result.folded).toBe(2)
   })
 
-  /** 古い写しを残すと「編集されました」と言いながら変更前のタイトルを出す */
+  /** 古い写しを残すと、新しい出来事なのに変更前のタイトルを出す */
   it('畳むときに actor と payload も書き換える', async () => {
     prismaMock.notification.createMany.mockResolvedValue({ count: 0 })
     prismaMock.notification.updateMany.mockResolvedValue({ count: 2 })
 
-    await deliver(base({ payload: { title: '花見の会（改）', changed: ['日時'] } }))
+    await deliver(base({ kind: 'pre_event_answered', payload: { title: '花見の会（改）' } }))
 
     expect(prismaMock.notification.updateMany.mock.calls[0][0].data).toMatchObject({
       actorId: 'host_1',
-      payload: JSON.stringify({ title: '花見の会（改）', changed: ['日時'] }),
+      payload: JSON.stringify({ title: '花見の会（改）' }),
     })
   })
 
@@ -326,5 +326,116 @@ describe('日程調整がイベントになったとき', () => {
       // 主催者（原因になった本人）には送らない
       { userId: 'bob', target: 'event:evt_1', payload: { title: '忘年会' } },
     ])
+  })
+})
+
+/*
+  編集の通知は対象ごとに畳む。以前は payload を最新で上書きしていて、日時を変えて
+  続けて場所を変えると、まだ読んでいない人には「場所が変わりました」だけが残り、
+  日時が変わったことが伝わらなかった。
+*/
+describe('編集の通知を畳むと、変わった項目は前の値と和を取る', () => {
+  const before = JSON.stringify({ title: '花見の会', changed: ['日時'] })
+
+  beforeEach(() => {
+    prismaMock.notification.createMany.mockResolvedValue({ count: 0 })
+  })
+
+  it('前の項目を残して、新しい項目を後ろに足す。題名は新しくする', async () => {
+    prismaMock.notification.findMany.mockResolvedValue([
+      { id: 'n1', payload: before },
+      { id: 'n2', payload: before },
+    ])
+    prismaMock.notification.updateMany.mockResolvedValue({ count: 2 })
+
+    const result = await deliver(
+      base({ payload: { title: '花見の会（改）', changed: ['場所', '日時'] } })
+    )
+
+    expect(prismaMock.notification.updateMany).toHaveBeenCalledTimes(1)
+    const call = prismaMock.notification.updateMany.mock.calls[0][0]
+    // 読んだときと同じ payload の行だけを書き換える
+    expect(call.where).toEqual({ id: { in: ['n1', 'n2'] }, payload: before })
+    expect(call.data).toMatchObject({
+      occurredAt: NOW,
+      repeatCount: { increment: 1 },
+      actorId: 'host_1',
+      payload: JSON.stringify({ title: '花見の会（改）', changed: ['日時', '場所'] }),
+    })
+    expect(result.folded).toBe(2)
+  })
+
+  it('読む行は畳むときと同じ条件（いま作った行と他人の行を含めない）', async () => {
+    prismaMock.notification.findMany.mockResolvedValue([])
+
+    await deliver(base({ payload: { title: '花見の会', changed: ['場所'] } }))
+
+    expect(prismaMock.notification.findMany.mock.calls[0][0].where).toMatchObject({
+      kind: 'event_updated',
+      targetId: 'evt_1',
+      occurredAt: { lt: NOW },
+      OR: [
+        { userId: 'user_1', foldKey: SEEN.toISOString() },
+        { userId: 'user_2', foldKey: SEEN.toISOString() },
+      ],
+    })
+    expect(prismaMock.notification.updateMany).not.toHaveBeenCalled()
+  })
+
+  it('payload が人ごとに違えば、組ごとに書く', async () => {
+    const other = JSON.stringify({ title: '花見の会', changed: ['会費'] })
+    prismaMock.notification.findMany.mockResolvedValue([
+      { id: 'n1', payload: before },
+      { id: 'n2', payload: other },
+    ])
+    prismaMock.notification.updateMany.mockResolvedValue({ count: 1 })
+
+    await deliver(base({ payload: { title: '花見の会', changed: ['場所'] } }))
+
+    const payloads = prismaMock.notification.updateMany.mock.calls.map(
+      (c) => JSON.parse(c[0].data.payload).changed
+    )
+    expect(payloads).toEqual([
+      ['日時', '場所'],
+      ['会費', '場所'],
+    ])
+  })
+
+  /*
+    読んでから書くまでの間に別の編集が畳まれると、payload が変わっていて書けない。
+    上書きでその変更を消さないよう、読み直して、その上に足す。
+  */
+  it('同時に別の編集が畳まれていたら、読み直してその上に足す', async () => {
+    const concurrent = JSON.stringify({ title: '花見の会', changed: ['日時', '会費'] })
+    prismaMock.notification.findMany
+      .mockResolvedValueOnce([{ id: 'n1', payload: before }])
+      .mockResolvedValueOnce([{ id: 'n1', payload: concurrent }])
+    prismaMock.notification.updateMany
+      .mockResolvedValueOnce({ count: 0 })
+      .mockResolvedValueOnce({ count: 1 })
+
+    const result = await deliver(
+      base({ recipientIds: ['user_1'], payload: { title: '花見の会', changed: ['場所'] } })
+    )
+
+    // 読み直しは、自分が書けた行（occurredAt がちょうど now）を除く
+    expect(prismaMock.notification.findMany.mock.calls[1][0].where).toEqual({
+      id: { in: ['n1'] },
+      occurredAt: { not: NOW },
+    })
+    const second = prismaMock.notification.updateMany.mock.calls[1][0]
+    expect(second.where).toEqual({ id: { in: ['n1'] }, payload: concurrent })
+    expect(JSON.parse(second.data.payload).changed).toEqual(['日時', '会費', '場所'])
+    expect(result.folded).toBe(1)
+  })
+
+  it('書けないことが続いても、決まった回数で止める', async () => {
+    prismaMock.notification.findMany.mockResolvedValue([{ id: 'n1', payload: before }])
+    prismaMock.notification.updateMany.mockResolvedValue({ count: 0 })
+
+    const result = await deliver(base({ payload: { title: '花見の会', changed: ['場所'] } }))
+
+    expect(prismaMock.notification.updateMany).toHaveBeenCalledTimes(3)
+    expect(result.folded).toBe(0)
   })
 })
