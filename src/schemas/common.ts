@@ -85,6 +85,25 @@ export function optionalEmail(label: string, max: number) {
     .transform((v) => (v ? v : null))
 }
 
+/**
+ * `HH:MM`（00:00〜23:59）。**形だけでなく範囲まで見る。**
+ *
+ * `^\d{2}:\d{2}$` だけだと `25:00` や `23:60` が通る。イベントの時刻は文字列の列に
+ * そのまま保存され、読み出すときに `new Date(...)` が Invalid Date になって
+ * `toISOString()` が投げる。公開一覧に載ると**一覧を開いた全員が 500 になる**。
+ * 読み出し側（`lib/event-datetime.ts` の `safeTime`）も同じパターンで弾く。
+ */
+export const TIME_OF_DAY_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
+
+/** 任意の時刻（`HH:MM`）。空文字は「時刻を指定しない」（undefined）にする */
+export function optionalTimeOfDay() {
+  return z
+    .string()
+    .regex(TIME_OF_DAY_PATTERN, '時刻の形式が正しくありません')
+    .optional()
+    .or(z.literal('').transform(() => undefined))
+}
+
 /** 'true' / 'false' の文字列クエリを真偽値として受ける */
 export const booleanQuery = z
   .union([z.literal('true'), z.literal('false')])

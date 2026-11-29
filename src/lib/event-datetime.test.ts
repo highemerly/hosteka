@@ -71,7 +71,7 @@ describe('composeDeadline', () => {
   理由にはならない。
 */
 describe('壊れた時刻列', () => {
-  it.each([['9:00'], ['bogus'], ['24:00:00'], [' 19:00']])(
+  it.each([['9:00'], ['bogus'], ['24:00:00'], [' 19:00'], ['25:00'], ['23:60']])(
     '開催時刻が %s でも落ちず、時刻なしとして扱う',
     (time) => {
       expect(composeDateTime(new Date('2026-09-12T00:00:00Z'), time, true)).toBe(
@@ -80,7 +80,7 @@ describe('壊れた時刻列', () => {
     }
   )
 
-  it.each([['9:00'], ['bogus']])('締切時刻が %s でも落ちず、23:59 として扱う', (time) => {
+  it.each([['9:00'], ['bogus'], ['25:00']])('締切時刻が %s でも落ちず、23:59 として扱う', (time) => {
     expect(composeDeadline(new Date('2026-09-10T00:00:00Z'), time)).toBe(
       '2026-09-10T14:59:00.000Z'
     )

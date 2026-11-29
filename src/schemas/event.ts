@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { NUMBER_LIMITS, VALIDATION_LIMITS } from './limits'
 import { allowedFediverseServersSchema } from './allowed-servers'
-import { booleanQuery } from './common'
+import { booleanQuery, optionalTimeOfDay } from './common'
 
 /** 参加ステータス。EventParticipant.status と対応する */
 export const participantStatus = z.enum([
@@ -171,11 +171,7 @@ const dateInput = z
   }, '日付は2000年〜2999年の範囲で入力してください')
 
 /** `HH:MM`。未入力なら「時刻を指定しない」 */
-const timeInput = z
-  .string()
-  .regex(/^\d{2}:\d{2}$/, '時刻の形式が正しくありません')
-  .optional()
-  .or(z.literal('').transform(() => undefined))
+const timeInput = optionalTimeOfDay()
 
 /** ハッシュタグの個数の上限。旧フォームと同じ */
 export const HASHTAG_MAX = 10
