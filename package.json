@@ -31,7 +31,7 @@
     "cookies-next": "^6.2.0",
     "ics": "^3.12.1",
     "jose": "^6.2.18",
-    "lucide-react": "^1.81.0",
+    "lucide-react": "^1.84.0",
     "next": "^16.4.6",
     "prisma": "^7.10.1",
     "radix-ui": "^1.8.1",
