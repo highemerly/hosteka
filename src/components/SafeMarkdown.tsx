@@ -8,6 +8,7 @@ import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import Link from 'next/link'
 
 import { markdownLinkTarget } from '@/lib/markdown-link'
+import { remarkFediverseMentions, remarkUnlinkEmails } from '@/lib/markdown-mentions'
 
 type Props = {
   children: string
@@ -161,10 +162,13 @@ const SANITIZE_SCHEMA = {
     **`href` に使えるスキームを絞る。** 画面側でも `/external-link` が
     `http`/`https` 以外を弾くが、規則を片方だけに置くと、もう片方の
     書き換えで黙って穴が開く。
+
+    `mailto` も通さない。メールアドレスはリンクにしない
+    （`remarkUnlinkEmails`。開いても中間ページで弾かれる）。
   */
   protocols: {
     ...defaultSchema.protocols,
-    href: ['http', 'https', 'mailto'],
+    href: ['http', 'https'],
   },
 }
 
@@ -181,7 +185,9 @@ export default function SafeMarkdown({ children, className = '' }: Props) {
     //                   独自記法（:::details / 色文字）を補う（globals.css）。
     <div className={`markdown-content prose max-w-none ${className}`}>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkBreaks]}
+        // どちらも GFM のメールの自動リンクを組み替えるので、GFM より後に置く。
+        // メンションに組み替えてから、残ったメールのリンクを外す（逆にすると全部外れる）
+        remarkPlugins={[remarkGfm, remarkFediverseMentions, remarkUnlinkEmails, remarkBreaks]}
         rehypePlugins={[rehypeRaw, [rehypeSanitize, SANITIZE_SCHEMA]]}
         allowedElements={ALLOWED_ELEMENTS}
         unwrapDisallowed={true}
