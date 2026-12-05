@@ -280,3 +280,26 @@ describe('参加者の名前', () => {
     expect(screen.queryByRole('link', { name: '参加者1' })).toBeNull()
   })
 })
+
+describe('参加者のアイコン', () => {
+  it('名前と同じページへつなぐ。読み上げとタブ移動では名前の1つだけにする', () => {
+    const { container } = render(
+      <ParticipantList
+        items={[{ ...person(1, 'attending'), profileHref: '/users/u1@example.com' }]}
+      />
+    )
+    const anchors = [...container.querySelectorAll('a')]
+    expect(anchors.map((a) => a.getAttribute('href'))).toEqual([
+      '/users/u1@example.com',
+      '/users/u1@example.com',
+    ])
+    expect(screen.getAllByRole('link')).toHaveLength(1)
+    const avatarLink = anchors.find((a) => a.getAttribute('aria-hidden') === 'true')
+    expect(avatarLink?.getAttribute('tabindex')).toBe('-1')
+  })
+
+  it('プロフィールが無ければ（プレビュー）リンクにしない', () => {
+    const { container } = render(<ParticipantList items={[person(1, 'attending')]} />)
+    expect(container.querySelector('a')).toBeNull()
+  })
+})

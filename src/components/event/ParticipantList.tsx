@@ -216,7 +216,7 @@ function ParticipantRow({
   const statusLabel = showStatus ? STATUS_LABEL[p.status] : null
   return (
     <li className="flex items-start gap-3 py-2.5">
-      <UserAvatar name={p.name} src={p.avatar} size="sm" />
+      <UserAvatar name={p.name} src={p.avatar} size="sm" href={p.profileHref} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
           {p.profileHref ? (
