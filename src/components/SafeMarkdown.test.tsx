@@ -164,3 +164,80 @@ describe('SafeMarkdown が通すもの', () => {
     expect(output).toContain('<summary>')
   })
 })
+
+/**
+ * `@alice@server` は Hosteka のその人のページへ。以前は GFM がメールの
+ * 自動リンク（`mailto:`）にし、中間ページで弾かれて不正なリンクになっていた。
+ */
+describe('Fediverse のアカウントの書き方', () => {
+  it('@ ごと、その人のページへのリンクになる', () => {
+    const output = html('連絡は @alice@mastodon.example まで')
+    expect(output).toMatch(/連絡は <a [^>]*href="\/users\/alice@mastodon.example"/)
+    expect(output).toContain('>@alice@mastodon.example</a> まで')
+    expect(output).not.toContain('mailto:')
+    expect(output).not.toContain('/external-link')
+  })
+
+  it('文字は書かれた通りに出し、URL は小文字にそろえる', () => {
+    const output = html('@Alice@Mastodon.Example')
+    expect(output).toContain('href="/users/alice@mastodon.example"')
+    expect(output).toContain('>@Alice@Mastodon.Example</a>')
+  })
+
+  it('行頭・括弧の中・文末の句読点の前でもリンクになる', () => {
+    expect(html('@a_b.c@x.com')).toContain('href="/users/a_b.c@x.com"')
+    expect(html('（@alice@mastodon.example）')).toContain('href="/users/alice@mastodon.example"')
+    const output = html('@alice@mastodon.example.')
+    expect(output).toContain('href="/users/alice@mastodon.example"')
+    expect(output).toContain('</a>.')
+  })
+
+  it('@ の前に名前の文字が続くものは組み替えない', () => {
+    expect(html('foo@alice@mastodon.example')).not.toContain('<a')
+  })
+
+  it('[文字](mailto:...) と書いたものはメンションにしない', () => {
+    expect(html('@[連絡先](mailto:alice@mastodon.example)')).not.toContain('/users/')
+  })
+
+  it('コードの中はリンクにしない', () => {
+    expect(html('`@alice@mastodon.example`')).not.toContain('<a')
+  })
+})
+
+/**
+ * メールアドレスはリンクにしない。外へ出るリンクは中間ページを通る約束で、
+ * あちらは `http`/`https` しか開かないので、押すと不正なリンクになっていた。
+ */
+describe('メールアドレス', () => {
+  it('@ の付かないアドレスは、リンクにせず文字のまま出す', () => {
+    const output = html('連絡先: me@example.com まで')
+    expect(output).not.toContain('<a')
+    expect(output).toContain('連絡先: me@example.com まで')
+  })
+
+  it('<me@example.com> と書いてもリンクにしない', () => {
+    const output = html('<me@example.com>')
+    expect(output).not.toContain('<a')
+    expect(output).toContain('me@example.com')
+  })
+
+  it('[文字](mailto:...) と書いたものは、文字だけ残す', () => {
+    const output = html('[**連絡先**](mailto:me@example.com)')
+    expect(output).not.toContain('<a')
+    expect(output).not.toContain('mailto:')
+    expect(output).toContain('<strong>連絡先</strong>')
+  })
+
+  it('生の HTML で mailto: のリンクを書いても href は付かない', () => {
+    const output = html('<a href="mailto:me@example.com">連絡先</a>')
+    expect(output).not.toContain('mailto:')
+    expect(output).not.toContain('<a')
+    expect(output).toContain('連絡先')
+  })
+
+  it('普通のリンクはそのまま', () => {
+    expect(html('[イベント](/events/1) と https://example.com')).toContain('href="/events/1"')
+    expect(html('https://example.com')).toContain('/external-link?url=')
+  })
+})

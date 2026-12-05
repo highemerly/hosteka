@@ -84,6 +84,12 @@ https://example.com （自動リンク）`,
       note: '外部リンクは安全確認ページを経由して開かれます'
     },
     {
+      title: 'アカウント',
+      description: '@ユーザー名@サーバー で、その人の Hosteka のページへのリンクになります',
+      markdown: `主催: @alice@mastodon.example`,
+      note: 'Hosteka にログインしたことがない人は、ページが見つかりません。',
+    },
+    {
       title: '折りたたみ',
       description: ':::details を使って、クリックで展開できる折りたたみセクションを作成できます',
       markdown: `:::details クリックして詳細を表示

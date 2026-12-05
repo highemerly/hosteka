@@ -19,9 +19,11 @@ import {
   useUserPreEvents,
   useUserProfile,
 } from '@/lib/api/queries/users'
+import { ApiClientError } from '@/lib/api/client'
 import { formatJstDate } from '@/lib/jst'
 import { findPlatform } from '@/screens/auth/sign-in-platforms'
 import { profileSocialAccounts } from '@/screens/users/profile-social-accounts'
+import { UserNotFound } from '@/screens/users/UserNotFound'
 
 /**
  * 畳まずに出す所属グループの数。
@@ -62,6 +64,10 @@ export default function UserProfileScreen({ handle }: { handle: string }) {
         <Skeleton className="h-24 rounded-xl" />
       </div>
     )
+  }
+
+  if (error instanceof ApiClientError && error.code === 'NOT_FOUND') {
+    return <UserNotFound handle={handle} />
   }
 
   if (error || !profile) {
