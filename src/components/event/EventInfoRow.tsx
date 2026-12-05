@@ -1,4 +1,5 @@
 import type * as React from 'react'
+import Link from 'next/link'
 
 import { getAvatarUrl } from '@/lib/mediaProxy'
 
@@ -39,10 +40,39 @@ export function UserAvatar({
   name,
   src,
   size = 'md',
+  href,
 }: {
   name: string
   src?: string | null
   size?: 'md' | 'sm' | 'xs'
+  /**
+   * 押したときの飛び先。**隣の名前と同じ先を渡す。**
+   * 顔を押して何も起きないと、名前とは別のもの（拡大など）を探させる。
+   */
+  href?: string
+}) {
+  const avatar = <AvatarImage name={name} src={src} size={size} />
+  if (!href) return avatar
+  /*
+    **読み上げとタブ移動からは外す。** 名前のリンクが同じ先を指しているので、
+    ここまで拾うと同じリンクが2回続く。画像の alt も空なので、拾われると
+    名前の無いリンクになる。
+  */
+  return (
+    <Link href={href} tabIndex={-1} aria-hidden className="flex shrink-0 rounded-full">
+      {avatar}
+    </Link>
+  )
+}
+
+function AvatarImage({
+  name,
+  src,
+  size,
+}: {
+  name: string
+  src?: string | null
+  size: 'md' | 'sm' | 'xs'
 }) {
   const cls =
     size === 'md'

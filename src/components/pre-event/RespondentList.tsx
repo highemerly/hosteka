@@ -69,6 +69,7 @@ export function RespondentList({
                 name={respondent.user.displayName}
                 src={respondent.user.avatar}
                 size="sm"
+                href={userProfilePath(respondent.user)}
               />
 
               <div className="min-w-0 flex-1">

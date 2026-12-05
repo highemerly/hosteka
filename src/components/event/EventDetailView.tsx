@@ -249,6 +249,11 @@ export function EventDetailView({
       ? resolveLocation(event.location).href
       : null
 
+  /* 主催の名前とアイコンの飛び先。グループ名義ならグループのページ */
+  const hostHref = event.organization
+    ? `/orgs/${event.organization.slug}`
+    : userProfilePath(event.creator)
+
   const handleContact = () => {
     const url = buildAnypostContactUrl({
       url: window.location.href,
@@ -534,6 +539,7 @@ export function EventDetailView({
           <UserAvatar
             name={event.organization?.name ?? event.creator.displayName}
             src={event.organization ? null : event.creator.avatar}
+            href={preview ? undefined : hostHref}
           />
           <div className="min-w-0">
             <div className="text-xs text-muted-foreground">主催</div>
@@ -551,11 +557,7 @@ export function EventDetailView({
                 相手のSNSを開く入口は、そのプロフィールの側にある。
               */
               <Link
-                href={
-                  event.organization
-                    ? `/orgs/${event.organization.slug}`
-                    : userProfilePath(event.creator)
-                }
+                href={hostHref}
                 className="text-sm font-medium text-foreground hover:underline"
               >
                 {event.organization?.name ?? event.creator.displayName}

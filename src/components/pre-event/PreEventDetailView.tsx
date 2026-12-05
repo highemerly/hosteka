@@ -119,6 +119,11 @@ export function PreEventDetailView({
       ? resolveLocation(preEvent.location).href
       : null
 
+  /* 主催の名前とアイコンの飛び先。グループ名義ならグループのページ */
+  const hostHref = preEvent.organization
+    ? `/orgs/${preEvent.organization.slug}`
+    : userProfilePath(preEvent.creator)
+
   return (
     <>
       <div className="flex items-center gap-3">
@@ -332,16 +337,13 @@ export function PreEventDetailView({
           <UserAvatar
             name={preEvent.organization?.name ?? preEvent.creator.displayName}
             src={preEvent.organization ? null : preEvent.creator.avatar}
+            href={hostHref}
           />
           <div className="min-w-0">
             <div className="text-xs text-muted-foreground">主催</div>
             {/* 飛び先は Hosteka の中。理由は `EventDetailView` に書いてある */}
             <Link
-              href={
-                preEvent.organization
-                  ? `/orgs/${preEvent.organization.slug}`
-                  : userProfilePath(preEvent.creator)
-              }
+              href={hostHref}
               className="text-sm font-medium text-foreground hover:underline"
             >
               {preEvent.organization?.name ?? preEvent.creator.displayName}
