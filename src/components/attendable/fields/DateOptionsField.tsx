@@ -123,7 +123,10 @@ export function DateOptionsField({
   /** 「まとめて入力」で選ぶ日に付ける時刻 */
   const [bulkStart, setBulkStart] = React.useState('')
   const [bulkEnd, setBulkEnd] = React.useState('')
-  /** それを開いてから足した日。時刻の欄を直すとこれらに入る */
+  /**
+   * 時刻の欄を直すと入る日。開いてから足した日と、開いたときに
+   * **時刻の無い候補しか無かった日**（`openBulk`）
+   */
   const pickedRef = React.useRef<Set<string>>(new Set())
 
   /** 足した行へ焦点を移す。**打ち始められる状態で渡す**（探させない） */
@@ -229,13 +232,21 @@ export function DateOptionsField({
       withEnd ? spanDays(previous() ?? BLANK) : 1
     )
     pickedRef.current.add(date)
-    onChange([...options, added].sort(byDateTime))
+    /*
+      **日付の空いた行があれば、足さずにそこを埋める。** 一覧の空の行に
+      時刻だけ入れてから開くと、選んだ日が別の行に入り、日付の無い行が
+      先頭に残っていた（保存すると日付が無いと言われる）。
+    */
+    const blank = options.findIndex((o) => !o.startDate)
+    const next =
+      blank === -1 ? [...options, added] : options.map((o, i) => (i === blank ? added : o))
+    onChange(next.sort(byDateTime))
   }
 
   /**
    * 「まとめて入力」の時刻。**そこで選んだ日すべてに入る** —
    * 先に日を選んでから時刻を決める順番でも、打ち直さずに済む。
-   * 開く前からあった候補には触らない。
+   * 開く前からあった、時刻の無い候補にも入る（`openBulk`）。
    */
   const changeBulkTime = (
     key: 'startTime' | 'endTime',
@@ -253,11 +264,29 @@ export function DateOptionsField({
     )
   }
 
+  /**
+   * **開く前からあった候補でも、時刻が無ければまとめて入力の時刻を入れる。**
+   * 新しく作るときは空の行が1つ出ているので、1日目をそこに打ってから
+   * 残りをカレンダーで選ぶ流れになる。以前は開く前の候補に一切触らず、
+   * 1日目だけ時刻が入らなかった。
+   *
+   * **時刻を持つ候補には触らない。** 候補ごとに打った時刻が、まとめて
+   * 入力の時刻で黙って書き換わる。回答が付いた候補も変えない
+   * （`changeBulkTime` が見る。移し先が消える）。
+   *
+   * 日付で持つので、その日に時刻を持つ候補が1つでもあれば、その日は
+   * 丸ごと外す（同じ日の時刻の無い行と見分けられない）。
+   */
   const openBulk = () => {
     const before = previous()
     setBulkStart(before?.startTime ?? '')
     setBulkEnd(before?.endTime ?? '')
-    pickedRef.current = new Set()
+    const timed = new Set(
+      options.filter((o) => o.startTime || o.endTime).map((o) => o.startDate)
+    )
+    pickedRef.current = new Set(
+      options.map((o) => o.startDate).filter((date) => date && !timed.has(date))
+    )
     setBulkOpen(true)
   }
 

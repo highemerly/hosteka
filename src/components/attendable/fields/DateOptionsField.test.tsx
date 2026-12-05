@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { ConfirmDialogProvider } from '@/components/common/ConfirmDialog'
 
 import { DateOptionsField } from './DateOptionsField'
-import type { DateOptionDraft } from './date-option'
+import { dateOptionKey, type DateOptionDraft } from './date-option'
 
 /*
   カレンダーは過去の日を押せないので、**今日がいつかでテストの結果が変わる。**
@@ -280,8 +280,15 @@ describe('DateOptionsField（まとめて入力）', () => {
     ])
   })
 
-  it('モーダルを開く前からあった候補には、モーダルの時刻が入らない', () => {
-    const { latest } = setup([{ startDate: '2026-09-05' }])
+  /*
+    新しく作るときは空の行が1つ出ている。1日目をそこに打ってから残りを
+    カレンダーで選ぶと、以前は1日目だけ時刻が入らなかった
+  */
+  it('一覧で打った1日目にも、モーダルの時刻が入る', () => {
+    const { latest } = setup()
+    fireEvent.change(document.getElementById('dateOptions.0.startDate')!, {
+      target: { value: '2026-09-05' },
+    })
     openCalendar()
     specifyTimeInDialog()
     fireEvent.click(screen.getByRole('button', { name: '9月12日' }))
@@ -289,8 +296,97 @@ describe('DateOptionsField（まとめて入力）', () => {
       target: { value: '19:00' },
     })
     expect(latest().map((o) => [o.startDate, o.startTime])).toEqual([
+      ['2026-09-05', '19:00'],
+      ['2026-09-12', '19:00'],
+    ])
+  })
+
+  it('開く前からあった時刻の無い候補は、時刻を打ち直しても付いてくる', () => {
+    const { latest } = setup([{ startDate: '2026-09-05' }])
+    openCalendar()
+    specifyTimeInDialog()
+    const input = screen.getByLabelText('選んだ候補の開始時刻')
+    fireEvent.change(input, { target: { value: '19:00' } })
+    fireEvent.change(input, { target: { value: '20:00' } })
+    expect(latest().map((o) => [o.startDate, o.startTime])).toEqual([['2026-09-05', '20:00']])
+  })
+
+  it('開く前から時刻を持つ候補には、モーダルの時刻が入らない', () => {
+    const { latest } = setup([{ startDate: '2026-09-05', startTime: '18:00' }])
+    openCalendar()
+    fireEvent.click(screen.getByRole('button', { name: '9月12日' }))
+    fireEvent.change(screen.getByLabelText('選んだ候補の開始時刻'), {
+      target: { value: '19:00' },
+    })
+    expect(latest().map((o) => [o.startDate, o.startTime])).toEqual([
+      ['2026-09-05', '18:00'],
+      ['2026-09-12', '19:00'],
+    ])
+  })
+
+  /* 同じ日の時刻の無い行と見分けられないので、その日は丸ごと外す */
+  it('時刻を持つ候補がある日は、同じ日の時刻の無い候補にも入れない', () => {
+    const { latest } = setup([
+      { startDate: '2026-09-05' },
+      { startDate: '2026-09-05', startTime: '18:00' },
+    ])
+    openCalendar()
+    fireEvent.change(screen.getByLabelText('選んだ候補の開始時刻'), {
+      target: { value: '19:00' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '9月12日' }))
+    expect(latest().map((o) => [o.startDate, o.startTime])).toEqual([
+      ['2026-09-05', undefined],
+      ['2026-09-05', '18:00'],
+      ['2026-09-12', '19:00'],
+    ])
+  })
+
+  it('回答が付いた候補には、時刻が無くてもモーダルの時刻が入らない', () => {
+    const onChange = vi.fn()
+    const initial: DateOptionDraft[] = [{ startDate: '2026-09-05' }]
+    function Harness() {
+      const [options, setOptions] = React.useState(initial)
+      return (
+        <ConfirmDialogProvider>
+          <DateOptionsField
+            options={options}
+            answeredCounts={{ [dateOptionKey(initial[0])]: 2 }}
+            onChange={(next) => {
+              onChange(next)
+              setOptions(next)
+            }}
+          />
+        </ConfirmDialogProvider>
+      )
+    }
+    render(<Harness />)
+    openCalendar()
+    specifyTimeInDialog()
+    fireEvent.click(screen.getByRole('button', { name: '9月12日' }))
+    fireEvent.change(screen.getByLabelText('選んだ候補の開始時刻'), {
+      target: { value: '19:00' },
+    })
+    const latest = onChange.mock.lastCall?.[0] as DateOptionDraft[]
+    expect(latest.map((o) => [o.startDate, o.startTime])).toEqual([
       ['2026-09-05', undefined],
       ['2026-09-12', '19:00'],
+    ])
+  })
+
+  /* 以前は日付の無い行が先頭に残り、保存すると日付が無いと言われた */
+  it('一覧の空の行に時刻だけ入れてから選ぶと、その行が選んだ日で埋まる', () => {
+    const { latest } = setup()
+    fireEvent.click(screen.getByRole('button', { name: '時刻を指定' }))
+    fireEvent.change(screen.getByLabelText('1番目の候補の開始時刻'), {
+      target: { value: '19:00' },
+    })
+    openCalendar()
+    fireEvent.click(screen.getByRole('button', { name: '9月12日' }))
+    fireEvent.click(screen.getByRole('button', { name: '9月19日' }))
+    expect(latest().map((o) => [o.startDate, o.startTime])).toEqual([
+      ['2026-09-12', '19:00'],
+      ['2026-09-19', '19:00'],
     ])
   })
 
