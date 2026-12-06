@@ -224,8 +224,10 @@ CI ワークフロー:
 
 ## 保存期間（重要）
 
-プライバシーポリシーは「IPアドレスや User-Agent を含むセッション履歴・
-アクセスログは90日で完全に消去する」と約束している。**守るのは
+プライバシーポリシーは「IPアドレスや User-Agent を含むセッション履歴は
+保存期間を90日とし、経過した情報は速やかに消去する」と約束している
+（アクセスログは共通プライバシーポリシーの側。バックアップからはその後
+おおむね1か月で消える、とも書いてある）。**守るのは
 `src/server/services/purge-old-records.ts`**。定期的な後片付け（`server/services/maintenance.ts`）の
 一部として、k8s の CronJob が `POST /api/v1/cron/maintenance` を2時間おきに叩く。手元からは `npm run cron:maintenance`。
 
