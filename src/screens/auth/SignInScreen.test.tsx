@@ -428,13 +428,29 @@ describe('ログイン画面', () => {
       expect(scrolled.mock.calls[0][0].contains(screen.getByLabelText(/ホスト名/))).toBe(true)
     })
 
-    it('スマホ幅でホスト名の要らないものは、規約への同意まで送る', () => {
+    it('スマホ幅でホスト名の要らないものは、同意より前に置いた権限の札まで送る', () => {
       narrow = true
       render(<SignInScreen />)
       choose('Discord')
 
       expect(scrolled).toHaveBeenCalledTimes(1)
-      expect(scrolled.mock.calls[0][0].contains(termsCheckbox())).toBe(true)
+      const target: HTMLElement = scrolled.mock.calls[0][0]
+      expect(target.contains(screen.getByRole('button', { name: /必要な権限は/ }))).toBe(true)
+      // 上端に合わせて送るので、送り先より上にある物は画面の外へ出る
+      expect(
+        target.compareDocumentPosition(termsCheckbox()) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    })
+
+    it('札は同意より前、同意はログインボタンより前に並ぶ', () => {
+      render(<SignInScreen />)
+      choose('Discord')
+
+      const grants = screen.getByRole('button', { name: /必要な権限は/ })
+      const consent = termsCheckbox()
+      const login = screen.getByRole('button', { name: /ログイン$/ })
+      expect(grants.compareDocumentPosition(consent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(consent.compareDocumentPosition(login) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
     it('スマホ幅で選択中のものをもう一度押しても送る', () => {
