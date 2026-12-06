@@ -373,37 +373,18 @@ export default function SignInScreen() {
           {spec ? (
             <div className="space-y-3">
               {/*
-                **同意は押させる。** 以前は「ログインすると同意したものとして
-                扱います」と書くだけだったが、読まずに進めるうえ、同意した
-                覚えが本人に残らない。既定はオフ — 最初から入っている同意は
-                同意ではない。
-
                 同意を取るのは利用規約だけ。権限とプライバシーポリシーは
                 確かめたい人が開く札にする（イベント詳細の参加条件と同じ形）。
                 **同意の文中に混ぜない** — 下線の語が並ぶと、どれにも同意した
                 ように読める。
-              */}
-              <div ref={spec.needsServer ? undefined : nextStepRef} className="scroll-mt-20">
-                <ConsentCheckbox
-                  id={CONSENT_ID}
-                  label={
-                    <>
-                      <DocumentDialog trigger="利用規約" title={TERMS_TITLE}>
-                        <TermsDocument />
-                      </DocumentDialog>
-                      に同意します
-                    </>
-                  }
-                  checked={agreed}
-                  onCheckedChange={(checked) => {
-                    setAgreed(checked)
-                    if (checked) setConsentMissing(false)
-                  }}
-                  error={consentMissing ? '利用規約への同意が必要です' : undefined}
-                />
-              </div>
 
-              <div className="flex flex-wrap gap-2 px-1">
+                **札は同意より前に置く。** 確かめてから同意へ進む順に並べ、
+                同意の箱はログインボタンのすぐ上に置く。
+              */}
+              <div
+                ref={spec.needsServer ? undefined : nextStepRef}
+                className="flex scroll-mt-20 flex-wrap gap-2 px-1"
+              >
                 <ConditionLink
                   icon={<KeyRound className="size-3.5" />}
                   label="必要な権限は？"
@@ -419,6 +400,30 @@ export default function SignInScreen() {
                   <PrivacyDocument />
                 </ConditionLink>
               </div>
+
+              {/*
+                **同意は押させる。** 以前は「ログインすると同意したものとして
+                扱います」と書くだけだったが、読まずに進めるうえ、同意した
+                覚えが本人に残らない。既定はオフ — 最初から入っている同意は
+                同意ではない。
+              */}
+              <ConsentCheckbox
+                id={CONSENT_ID}
+                label={
+                  <>
+                    <DocumentDialog trigger="利用規約" title={TERMS_TITLE}>
+                      <TermsDocument />
+                    </DocumentDialog>
+                    に同意します
+                  </>
+                }
+                checked={agreed}
+                onCheckedChange={(checked) => {
+                  setAgreed(checked)
+                  if (checked) setConsentMissing(false)
+                }}
+                error={consentMissing ? '利用規約への同意が必要です' : undefined}
+              />
 
               {error ? (
                 <Notice tone="danger" title="ログインできませんでした">
