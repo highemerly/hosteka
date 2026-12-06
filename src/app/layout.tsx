@@ -97,7 +97,7 @@ export default async function RootLayout({
           next/script にしないのは、afterInteractive では計測の登録が
           最初の描画に間に合わないから。GPC を有効にしたブラウザでは
           beacon.js 自身が何もせずに終わる。
-          送るものはプライバシーポリシー「分析ツール」に書いてある。
+          送るものは共通プライバシーポリシー（highemerly.net/privacy.html）に書いてある。
 
           その前に、ログインしているかどうかを `<html data-rum-auth>` に書く
           （`lib/rum-auth.ts`）。同期で走るので、async のビーコンより必ず先に済む。

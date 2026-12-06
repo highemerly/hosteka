@@ -268,7 +268,7 @@ describe('ログイン画面', () => {
     fireEvent.click(screen.getByRole('button', { name: /個人情報はどう扱われますか/ }))
 
     const dialog = await screen.findByRole('dialog', { name: 'プライバシーポリシー' })
-    expect(dialog.textContent).toContain('収集する個人情報とその収集方法')
+    expect(dialog.textContent).toContain('収集する個人情報、その収集方法と利用目的')
   })
 
   /** 説明は register ルートが要求する scope と同じ表から出る（`lib/oauth-scopes.ts`） */
