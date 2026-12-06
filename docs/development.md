@@ -16,6 +16,31 @@ npm run dev                # http://localhost:3000
 
 管理者は `npx tsx scripts/make-admin.ts <username> <server>` で作る（画面からは作れない）。
 
+### 開発用の Postgres の版を変えたとき
+
+開発用の Postgres（`docker-compose.yml`）は本番の共有 Postgres と同じ版（15）に揃えている。版を変えると、
+古い版で作った手元のデータ（`.data/postgres`）は起動しなくなる（`database files are incompatible with server`）。
+データが要らなければ `.data/postgres` を消して作り直せばよい。残すなら、**古い版が動いているうちに**ダンプを取って入れ直す:
+
+```bash
+# 1. 古い版のまま、ダンプと行数を取る（compose の版を書き換えても、動いているコンテナは古い版のまま）
+mkdir -p .data/backup
+docker compose exec -T postgres pg_dump -U handon_user -d handon_login --no-owner > .data/backup/handon_login.sql
+
+# 2. 止めて、古いデータを別名に退ける（確かめ終わるまで消さない）
+docker compose stop postgres
+mv .data/postgres .data/postgres-old
+
+# 3. 新しい版で起動し、ダンプを入れる
+docker compose up -d --wait postgres
+docker compose exec -T postgres psql -q -v ON_ERROR_STOP=1 -U handon_user -d handon_login < .data/backup/handon_login.sql
+npx prisma migrate status   # "Database schema is up to date!" になること
+```
+
+すでに新しい版で起動しようとして落ちている場合は、古い版を一時的に立ててダンプを取る
+（例: `docker run --rm -d --name pg-old -v "$PWD/.data/postgres:/var/lib/postgresql/data" postgres:16` →
+`docker exec pg-old pg_dump ...` → `docker stop pg-old`）。
+
 ## ブランチと PR
 
 - **main へは直接コミット・push しない。** 変更は必ずブランチを切り、PR → CI 緑 → squash マージで
