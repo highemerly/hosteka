@@ -871,12 +871,12 @@ export default function PreEventFormScreen({ preEventId }: { preEventId?: string
             render={({ field }) => (
               <ToggleField
                 label="Hosteka の日程調整一覧に載せない"
-                /* 一覧と検索から外れるだけでページは開ける。非公開と
+                /* 一覧・検索・ユーザーページなどから外れるだけでページは開ける。非公開と
                    取り違えさせない。**誰が開けるかは上のトグル次第** */
                 description={
                   isPublic
-                    ? '設定すると、日程調整の一覧や検索に表示されなくなり、URLを知っている人だけが閲覧できるようになります。'
-                    : '設定すると、日程調整の一覧や検索に表示されなくなります。'
+                    ? '設定すると、一覧・検索・ユーザーページなどに表示されなくなり、URLを知っている人だけが閲覧できるようになります。'
+                    : '設定すると、一覧・検索・ユーザーページなどに表示されなくなります。'
                 }
                 checked={!field.value}
                 onCheckedChange={(v) => field.onChange(!v)}
