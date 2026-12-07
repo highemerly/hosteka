@@ -23,6 +23,20 @@ function setup(value: 'upcoming' | 'past', onValueChange = vi.fn()) {
   return { ...result, indicator, group, onValueChange }
 }
 
+/**
+ * 期待する式を、同じ jsdom に読ませて書き出した形にする。
+ * jsdom は style の値を正規化して返し、その書き方は版で変わる（31 から calc を簡約して
+ * `0.5 * (100% - 0.5rem)` を `50% - 0.25rem` に、`minmax(0, …)` を `minmax(0px, …)` にする）。
+ * 文字列を直に書くと jsdom の更新だけで落ちるので、値として同じかどうかを見る。
+ */
+function css(prop: 'width' | 'gridTemplateColumns', value: string) {
+  const el = document.createElement('div')
+  el.style[prop] = value
+  // 読めない式は空になり、コンポーネント側も空なら素通りしてしまう
+  if (!el.style[prop]) throw new Error(`jsdom が読めない値: ${prop}: ${value}`)
+  return el.style[prop]
+}
+
 describe('SegmentedControl', () => {
   it('選択中でない選択肢に選択中の文字色を付けない', () => {
     // ここを取り違えると、選択が入った瞬間に3つとも白文字になり、
@@ -56,12 +70,13 @@ describe('SegmentedControl', () => {
   })
 
   it('つまみの幅は内側（p-1 を除いた分）を等分する。区画の境目にぴったり止まるため', () => {
-    // jsdom は calc を正規化する（/ 2 → 0.5 *）ので、値の等価性で見る
-    expect(setup('upcoming').indicator.style.width).toBe('calc(0.5 * (100% - 0.5rem))')
+    expect(setup('upcoming').indicator.style.width).toBe(css('width', 'calc((100% - 0.5rem) / 2)'))
   })
 
   it('列を等分する。flex では中身の幅に落ち着いて文字の中心がずれる', () => {
-    expect(setup('upcoming').group.style.gridTemplateColumns).toBe('repeat(2, minmax(0, 1fr))')
+    expect(setup('upcoming').group.style.gridTemplateColumns).toBe(
+      css('gridTemplateColumns', 'repeat(2, minmax(0, 1fr))')
+    )
   })
 
   it('選択肢が3つでも等分する', () => {
@@ -77,11 +92,10 @@ describe('SegmentedControl', () => {
       />
     )
     const indicator = container.querySelector('[aria-hidden]') as HTMLElement
-    expect(indicator.style.width).toContain('100% - 0.5rem')
-    expect(indicator.style.width).toContain('0.3333')
+    expect(indicator.style.width).toBe(css('width', 'calc((100% - 0.5rem) / 3)'))
     expect(
       (container.firstElementChild as HTMLElement).style.gridTemplateColumns
-    ).toBe('repeat(3, minmax(0, 1fr))')
+    ).toBe(css('gridTemplateColumns', 'repeat(3, minmax(0, 1fr))'))
   })
 
   it('押すと値を返す', () => {
