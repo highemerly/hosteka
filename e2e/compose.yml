@@ -44,7 +44,7 @@ services:
 
   # 偽の Mastodon / Misskey（e2e/fakeverse/server.mjs）。受けたリクエストは :58080 から取り出せる
   fakeverse:
-    image: node:24-alpine
+    image: node:26-alpine
     command: node /fakeverse/server.mjs
     volumes:
       - ./fakeverse/server.mjs:/fakeverse/server.mjs:ro

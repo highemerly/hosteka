@@ -89,7 +89,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
 
       # アプリ内のリリースノート（/release-notes）。PR 本文の release-note ブロックから作り、
       # docker build の前に置いてイメージに焼き込む（Release がある版は「デプロイしてよい版」で、
