@@ -41,6 +41,7 @@ const FULL: PreEventDetailDto = {
   terms: '### キャンセル\n- 前日以降は50%',
   isPublic: false,
   isHighlighted: false,
+  isDisabled: false,
   allowAutoRegistration: true,
   // 2026-12-01 18:30 JST。23:59 は「時刻なし」として開くので、見本に使わない
   registrationDeadline: '2026-12-01T09:30:00.000Z',
@@ -260,6 +261,7 @@ const CLASSIFY: Record<keyof PreEventDetailDto, Classification> = {
   allowAutoRegistration: { carried: true },
   isPublic: { carried: true },
   isHighlighted: { carried: true },
+  isDisabled: { carried: false, why: '管理者の操作。主催者の編集では変えない' },
   organization: { carried: true },
 
   id: { carried: false, why: '主催者が決めるものではない' },

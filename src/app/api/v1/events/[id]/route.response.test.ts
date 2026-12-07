@@ -18,7 +18,7 @@ vi.mock('next/server', async (importOriginal) => ({
   after: vi.fn(),
 }))
 
-import { getSession } from '@/server/auth/session'
+import { getSession, isAdminUser } from '@/server/auth/session'
 import { GET, PUT } from './route'
 
 /**
@@ -30,7 +30,7 @@ import { GET, PUT } from './route'
 
 const ME = PERSONAS.user.user.id
 
-/** DB の行。DTO に載せない列（`isDisabled`・`creatorId`）も持たせて、漏れないことを見る */
+/** DB の行。DTO に載せない列（`creatorId`）も持たせて、漏れないことを見る */
 function row() {
   return {
     id: 'evt_1',
@@ -129,7 +129,28 @@ describe('PUT /api/v1/events/[id] の応答', () => {
     const putData = (await put.json()).data
     const getData = (await get.json()).data
     expect(Object.keys(putData).sort()).toEqual(Object.keys(getData).sort())
-    expect(putData).not.toHaveProperty('isDisabled')
     expect(putData).not.toHaveProperty('creatorId')
+  })
+})
+
+/**
+ * 無効化の状態（Issue #11）。管理者は無効化したものも開けるので、
+ * 詳細ページに札を出すために DTO に載せる。**true を受け取れるのは管理者だけ**
+ * （ほかの人には 404。`server/http/hide-disabled.test.ts`）。
+ */
+describe('GET /api/v1/events/[id] の isDisabled', () => {
+  it('無効化されていなければ false', async () => {
+    const res = await GET(makeRequest('/api/v1/events/evt_1'), ctx)
+    expect((await res.json()).data.isDisabled).toBe(false)
+  })
+
+  it('管理者が無効化したものを開くと true', async () => {
+    vi.mocked(getSession).mockResolvedValue(PERSONAS.admin)
+    vi.mocked(isAdminUser).mockResolvedValue(true)
+    prismaMock.event.findUnique.mockResolvedValue({ ...row(), isDisabled: true })
+
+    const res = await GET(makeRequest('/api/v1/events/evt_1'), ctx)
+    expect(res.status).toBe(200)
+    expect((await res.json()).data.isDisabled).toBe(true)
   })
 })

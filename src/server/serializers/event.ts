@@ -105,6 +105,13 @@ export type EventDetailDto = {
   status: string
   isPublic: boolean
   isHighlighted: boolean
+  /**
+   * 管理者が無効化しているか。**true を受け取るのは管理者だけ** —
+   * 無効化したものは管理者以外には「見つかりません」を返すので
+   * （`hideDisabledFromNonAdmins`）、ほかの人には常に false。
+   * 管理者が開いたとき、普通のページと見分けられるように詳細に札を出す。
+   */
+  isDisabled: boolean
   maxParticipants: number | null
   /** 日付と時刻を合成した締切。JST。未設定なら null */
   registrationDeadline: string | null
@@ -148,6 +155,7 @@ type EventRow = {
   status: string
   isPublic: boolean
   isHighlighted: boolean
+  isDisabled: boolean
   maxParticipants: number | null
   registrationDeadlineDate: Date | null
   registrationDeadlineTime: string | null
@@ -354,6 +362,7 @@ export function serializeEventDetail(
     status: event.status,
     isPublic: event.isPublic,
     isHighlighted: event.isHighlighted,
+    isDisabled: event.isDisabled,
     maxParticipants: event.maxParticipants,
     registrationDeadline: composeDeadline(
       event.registrationDeadlineDate,

@@ -110,6 +110,8 @@ export function buildPreviewEvent({
     status: existing?.status ?? 'active',
     isPublic: values.isPublic,
     isHighlighted: values.isHighlighted,
+    // 無効化は、保存したものに管理者が行う操作。保存前の姿には無い
+    isDisabled: false,
     maxParticipants: values.maxParticipants ?? null,
 
     /*

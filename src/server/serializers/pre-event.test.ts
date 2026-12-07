@@ -25,6 +25,7 @@ const ROW = {
   terms: null,
   isPublic: true,
   isHighlighted: true,
+  isDisabled: false,
   allowAutoRegistration: false,
   registrationDeadline: null,
   allowedFediverseServers: null,

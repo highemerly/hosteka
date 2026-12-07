@@ -85,6 +85,7 @@ export const PRE_EVENT_TO_EVENT: Record<keyof PreEventDetailDto, Mapping> = {
   respondentCount: { carried: false, why: '集計結果' },
   promotion: { carried: false, why: 'イベントにした記録。イベントにした日程調整からは作れない' },
   viewer: { carried: false, why: '閲覧者ごとの状態' },
+  isDisabled: { carried: false, why: '管理者の操作。イベントは無効化されていない状態で作る' },
   createdAt: { carried: false, why: 'サーバーが決める' },
   updatedAt: { carried: false, why: 'サーバーが決める' },
 }
