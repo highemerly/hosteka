@@ -9,7 +9,7 @@ vi.mock('@/lib/permissions', () => ({
   checkOrgAdminPermission: vi.fn(),
 }))
 
-import { getSession } from '@/server/auth/session'
+import { getSession, isAdminUser } from '@/server/auth/session'
 import { GET } from './route'
 
 /**
@@ -92,5 +92,29 @@ describe('GET /api/v1/pre-events/[id] の非公開の日程調整', () => {
     // 開けるだけで、回答できるようになるわけではない
     const payload = (await res.json()) as { data: { viewer: { isEligible: boolean } } }
     expect(payload.data.viewer.isEligible).toBe(false)
+  })
+})
+
+/**
+ * 無効化の状態（Issue #11）。管理者が開いたとき、詳細ページに札を出すのに使う。
+ * **true を受け取れるのは管理者だけ**（ほかの人には 404。`server/http/hide-disabled.test.ts`）。
+ */
+describe('GET /api/v1/pre-events/[id] の isDisabled', () => {
+  it('無効化されていなければ false', async () => {
+    vi.mocked(getSession).mockResolvedValue(PERSONAS.user)
+
+    const res = await get()
+    expect(res.status).toBe(200)
+    expect(((await res.json()) as { data: { isDisabled: boolean } }).data.isDisabled).toBe(false)
+  })
+
+  it('管理者が無効化したものを開くと true', async () => {
+    vi.mocked(getSession).mockResolvedValue(PERSONAS.admin)
+    vi.mocked(isAdminUser).mockResolvedValue(true)
+    prismaMock.preEvent.findUnique.mockResolvedValue({ ...preEventRow(), isDisabled: true })
+
+    const res = await get()
+    expect(res.status).toBe(200)
+    expect(((await res.json()) as { data: { isDisabled: boolean } }).data.isDisabled).toBe(true)
   })
 })

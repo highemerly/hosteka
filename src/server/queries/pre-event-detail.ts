@@ -25,6 +25,7 @@ export const PRE_EVENT_DETAIL_SELECT = {
   terms: true,
   isPublic: true,
   isHighlighted: true,
+  isDisabled: true,
   allowAutoRegistration: true,
   registrationDeadline: true,
   allowedFediverseServers: true,

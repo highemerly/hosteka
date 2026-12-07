@@ -4,6 +4,7 @@ import * as React from 'react'
 import { useRouter } from 'next/navigation'
 
 import { Skeleton } from '@/components/ui/skeleton'
+import { DisabledNotice } from '@/components/common/DisabledNotice'
 import { EventDetailView, toParticipantViews } from '@/components/event/EventDetailView'
 import { ReportDialog } from '@/components/report/ReportDialog'
 import { resolveEventActionState } from '@/components/event/resolveActionState'
@@ -96,6 +97,7 @@ export default function EventDetailScreen({ eventId }: { eventId: string }) {
 
   return (
     <article className="mx-auto w-full max-w-5xl px-4 py-8">
+      {event.isDisabled ? <DisabledNotice kind="event" className="mb-6" /> : null}
       <EventDetailView
         event={event}
         actionState={actionState}

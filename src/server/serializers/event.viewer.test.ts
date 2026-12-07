@@ -29,6 +29,7 @@ const EVENT = {
   status: 'active',
   isPublic: true,
   isHighlighted: true,
+  isDisabled: false,
   maxParticipants: null,
   registrationDeadlineDate: null,
   registrationDeadlineTime: null,

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 
 import { Skeleton } from '@/components/ui/skeleton'
+import { DisabledNotice } from '@/components/common/DisabledNotice'
 import { PreEventDetailView } from '@/components/pre-event/PreEventDetailView'
 import { resolvePreEventActionState } from '@/components/pre-event/resolvePreEventActionState'
 import { ReportDialog } from '@/components/report/ReportDialog'
@@ -122,6 +123,7 @@ export default function PreEventDetailScreen({ preEventId }: { preEventId: strin
 
   return (
     <article className="mx-auto w-full max-w-5xl px-4 py-8">
+      {preEvent.isDisabled ? <DisabledNotice kind="pre-event" className="mb-6" /> : null}
       <PreEventDetailView
         preEvent={preEvent}
         state={state}

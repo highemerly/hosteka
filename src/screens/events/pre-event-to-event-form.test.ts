@@ -30,6 +30,7 @@ const FULL: PreEventDetailDto = {
   terms: '写真を公開することがあります',
   isPublic: false,
   isHighlighted: false,
+  isDisabled: false,
   allowAutoRegistration: true,
   registrationDeadline: '2026-12-01T14:59:00.000Z',
   allowedServers: [

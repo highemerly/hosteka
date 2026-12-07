@@ -53,6 +53,7 @@ const FULL: EventDetailDto = {
   status: 'published',
   isPublic: false,
   isHighlighted: false,
+  isDisabled: false,
   maxParticipants: 30,
   // 2026-09-10 18:30 JST。23:59 は「時刻なし」と同じ瞬間になるので、見本に使わない
   registrationDeadline: '2026-09-10T09:30:00.000Z',
@@ -272,6 +273,7 @@ const CLASSIFY: Record<keyof EventDetailDto, Classification> = {
   isAllowedForTwitter: { carried: true },
   isPublic: { carried: true },
   isHighlighted: { carried: true },
+  isDisabled: { carried: false, why: '管理者の操作。主催者の編集では変えない' },
   organization: { carried: true },
   optionGroups: { carried: true },
 

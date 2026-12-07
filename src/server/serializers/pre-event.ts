@@ -93,6 +93,13 @@ export type PreEventDetailDto = {
   isHighlighted: boolean
   /** 日程が決まったあとの本登録を自動で行うか */
   allowAutoRegistration: boolean
+  /**
+   * 管理者が無効化しているか。**true を受け取るのは管理者だけ** —
+   * 無効化したものは管理者以外には「見つかりません」を返すので
+   * （`hideDisabledFromNonAdmins`）、ほかの人には常に false。
+   * 管理者が開いたとき、普通のページと見分けられるように詳細に札を出す。
+   */
+  isDisabled: boolean
   /** 回答の締切。イベントと違い1列で持っている */
   registrationDeadline: string | null
   allowedServers: AllowedServer[]
@@ -141,6 +148,7 @@ type PreEventRow = {
   isHighlighted: boolean
   allowAutoRegistration: boolean
   registrationDeadline: Date | null
+  isDisabled: boolean
   allowedFediverseServers: string | null
   isAllowedForFediverse: boolean
   isAllowedForDiscord: boolean
@@ -286,6 +294,7 @@ export function serializePreEventDetail(
     terms: preEvent.terms,
     isPublic: preEvent.isPublic,
     isHighlighted: preEvent.isHighlighted,
+    isDisabled: preEvent.isDisabled,
     allowAutoRegistration: preEvent.allowAutoRegistration,
     registrationDeadline: preEvent.registrationDeadline?.toISOString() ?? null,
     allowedServers: parseAllowedServers(preEvent.allowedFediverseServers),
