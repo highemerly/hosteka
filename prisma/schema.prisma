@@ -491,7 +491,7 @@ model OrganizationAdmin {
 /// （`src/lib/notification-text.ts`）。焼き込むと、あとから言い回しを直しても
 /// 過去の行だけが古いまま残る。
 ///
-/// 保存期間は90日（`src/server/services/purge-old-records.ts`）。
+/// 保存期間は92日（`src/server/services/purge-old-records.ts`）。
 ///
 /// 運営から全員への告知（`/announcements`）とは別物。あちらは Markdown ファイル
 /// 由来で全閲覧者に同じものを出すので、閲覧者ごとのこのテーブルに混ぜない。
@@ -539,7 +539,7 @@ model Notification {
   @@index([userId, occurredAt])
   /// 対象が消えたときの掃除
   @@index([targetType, targetId])
-  /// 90日を過ぎた行の削除
+  /// 92日を過ぎた行の削除
   @@index([createdAt])
   /// 退会時の SetNull。Postgres は FK に索引を自動で作らない
   @@index([actorId])

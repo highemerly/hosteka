@@ -25,7 +25,7 @@ const CONTACT_URL = 'https://highemerly.net/contact.html'
  * `src/lib/cookie-names.ts` と `src/lib/storage-keys.ts`。載せ忘れると
  * それぞれの guard テストが落ちる。
  *
- * **セッション履歴の90日は、`server/services/purge-old-records.ts` が守る。**
+ * **セッション履歴の92日は、`server/services/purge-old-records.ts` が守る。**
  * 期間を変えるなら、あちらの `RETENTION_DAYS` も変える。
  */
 export function PrivacyDocument() {
@@ -248,7 +248,7 @@ export function PrivacyDocument() {
             <li>セッションCookieは、ブラウザ上のスクリプトから読み取れない形式（httpOnly）、かつ他のサブドメインから書き換えられない形式（<code>__Host-</code>）で発行します</li>
             <li>ログイン中のセッションはユーザー自身が一覧で確認でき、不審なものをいつでも失効させられます</li>
             <li>
-              IPアドレスやUser-Agentを含む「ログイン時にセッション履歴として収集する情報」は、保存期間を90日とし、保存期間を経過した情報は速やかに消去します。
+              IPアドレスやUser-Agentを含む「ログイン時にセッション履歴として収集する情報」は、保存期間を92日とし、保存期間を経過した情報は速やかに消去します。
               データベースのバックアップからも、その後おおむね1か月以内に消去されます
             </li>
           </ul>
@@ -296,7 +296,7 @@ export function PrivacyDocument() {
 
       <footer className="mt-10 border-t border-border pt-6 text-sm text-muted-foreground">
         <p>制定日：2025年6月20日</p>
-        <p>最終更新日：2026年12月6日</p>
+        <p>最終更新日：2026年12月8日</p>
       </footer>
     </>
   )
