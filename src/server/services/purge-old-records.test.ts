@@ -11,7 +11,7 @@ import { purgeOldRecords, RETENTION_DAYS } from './purge-old-records'
 /**
  * 保存期間を過ぎたセッション履歴の削除。
  *
- * プライバシーポリシーは「90日を過ぎたセッション履歴は速やかに消去する」と約束している。
+ * プライバシーポリシーは「92日を過ぎたセッション履歴は速やかに消去する」と約束している。
  * ここが消さないと、その一文が嘘になる。
  */
 const NOW = new Date('2026-09-18T12:00:00+09:00')
@@ -26,7 +26,11 @@ beforeEach(() => {
 })
 
 describe('保存期間を過ぎた記録の削除', () => {
-  it('90日より前に作られ、かつ期限切れのセッション履歴だけを消す', async () => {
+  it('保存期間はプライバシーポリシーと同じ92日', () => {
+    expect(RETENTION_DAYS).toBe(92)
+  })
+
+  it('92日より前に作られ、かつ期限切れのセッション履歴だけを消す', async () => {
     prismaMock.session.deleteMany.mockResolvedValue({ count: 12 })
 
     const result = await purgeOldRecords(NOW)
@@ -53,7 +57,7 @@ describe('保存期間を過ぎた記録の削除', () => {
 
     const result = await purgeOldRecords(NOW)
 
-    // 重複は畳む。90日より前のIP（198.51.100.9）は残らない
+    // 重複は畳む。92日より前のIP（198.51.100.9）は残らない
     expect(prismaMock.user.update).toHaveBeenCalledWith({
       where: { id: 'u1' },
       data: { ipAddresses: JSON.stringify(['203.0.113.1', '203.0.113.7']) },
@@ -98,7 +102,7 @@ describe('保存期間を過ぎた通知の削除', () => {
    * **`createdAt` で切る。** `occurredAt` は畳むたびに後ろへ動くので、
    * あちらで切ると「ずっと畳まれ続けている1行」が永久に残る
    */
-  it('90日より前に作られた通知を消す', async () => {
+  it('92日より前に作られた通知を消す', async () => {
     prismaMock.notification.deleteMany.mockResolvedValue({ count: 7 })
 
     const result = await purgeOldRecords(NOW)
