@@ -3,7 +3,7 @@
 # ============================================
 # Stage 1: 依存関係のインストール
 # ============================================
-FROM node:26-alpine@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS deps
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS deps
 WORKDIR /app
 
 # libc6-compat は Alpine で一部のnpmパッケージに必要
@@ -34,7 +34,7 @@ RUN npx prisma generate
 # ============================================
 # Stage 3: ビルド
 # ============================================
-FROM node:26-alpine@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS builder
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS builder
 WORKDIR /app
 
 # 依存関係をコピー
@@ -58,7 +58,7 @@ RUN --mount=type=cache,target=/app/.next/cache \
 # ============================================
 # Stage 4: 本番実行環境
 # ============================================
-FROM node:26-alpine@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS runner
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
